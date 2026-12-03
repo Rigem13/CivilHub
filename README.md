@@ -59,13 +59,19 @@ Use a secret manager for database credentials, SMTP credentials, and administrat
 
 ## Deploy
 
-Deploy to a Python 3.10+ host or container with a persistent MySQL database. Install `backend/requirements.txt`, configure `DATABASE_URL`, `ADMIN_EMAIL`, and a strong `ADMIN_PASSWORD`, set the backend working directory to `backend/`, then run:
+### Deploy on Railway
 
-```bash
-uvicorn main:app --host 0.0.0.0 --port "${PORT:-8000}"
-```
+1. Sign in to [Railway](https://railway.com/) and create a project from the public `Rigem13/CivilHub` GitHub repository. The included `Dockerfile` and `railway.json` configure the web service.
+2. Add a PostgreSQL service to the Railway project.
+3. In the web service's variables, set:
+   - `DATABASE_URL` to the PostgreSQL service's `DATABASE_URL` reference (select the reference from Railway's variable picker).
+   - `ADMIN_EMAIL` to an email address you control.
+   - `ADMIN_PASSWORD` to a unique, strong password. Railway provisions the initial admin account on first deployment and updates its password on subsequent starts.
+   - Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM` if you want password-reset emails to work in production.
+4. Add a Railway volume mounted at `/app/backend/uploads` to preserve supplier-uploaded documents and logos across deployments.
+5. Deploy the service, wait for the `/api/bootstrap` health check to pass, then enable public networking and generate a domain in Railway's **Settings → Networking**.
 
-Terminate TLS at the hosting platform or a reverse proxy, restrict database network access, and mount persistent storage for supplier uploads. The backend serves the frontend files from the sibling `frontend/` directory. The app creates its tables at startup; use a migration tool such as Alembic before making schema changes to production.
+The app serves the frontend and API from the same public domain. Railway provides HTTPS for its generated domain. Keep the database private to the project and store all credentials in Railway variables, never in the repository. The application creates its tables at startup; use a migration tool such as Alembic before making schema changes to production. SQLite is intended for local development; use Railway PostgreSQL for a deployment.
 
 ## Included workflows
 
